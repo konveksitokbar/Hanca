@@ -61,8 +61,8 @@ body.busy::before{content:"";position:fixed;top:0;left:0;height:3px;width:40%;ba
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app"></div><div id="sheet"></div><div id="toast"></div>
+<script src="config.js"></script>
 <script>
-const API='https://script.google.com/macros/s/AKfycbzhcUAelAAXy1OBGVoWKp59DnGnw4wFmg-Wn7NmcGYKX04SZ6ubTRaMUQX50WgU8CZ92w/exec';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RL={penjahit:'Penjahit',spv:'SPV Konveksi',admin_konveksi:'Admin Konveksi',admin_kantor:'Admin Kantor'};
@@ -96,7 +96,7 @@ const errm=e=>e instanceof TypeError?'Tidak ada koneksi internet':e.message;
 function toast(m,e){const d=document.createElement('div');d.textContent=m;if(e)d.className='e';$('#toast').appendChild(d);setTimeout(()=>d.remove(),e?4200:2600);}
 
 async function api(a,d){
-  if(API.startsWith('PASTE'))throw new Error('URL Web App belum diisi di index.html');
+  if(typeof API==='undefined'||API.startsWith('PASTE'))throw new Error('URL Web App belum diisi di config.js');
   const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a,t:S.t},d))});
   const j=await r.json();
   if(j.auth){logout();throw new Error(j.msg);}
@@ -111,10 +111,31 @@ async function load(silent){
     if(!localStorage.hs||(S.tab==='notif'&&isP()))localStorage.hs=mx();
     const n=badge();if(S.nb!==null&&n>S.nb)toast(isP()?'Ada pembaruan permintaanmu':'Ada tugas baru untukmu');S.nb=n;
     const a=document.activeElement;if(!(silent&&a&&a.tagName==='INPUT'))render();
+    if(PUSH&&!S.pr){S.pr=1;enablePush(true);}
   }catch(e){if(!silent||!S.loaded)toast(errm(e),1);}
   finally{S.loading=false;if(!silent)busy(0);}
 }
-function logout(){['ht','hu','hs'].forEach(k=>localStorage.removeItem(k));Object.assign(S,{t:'',user:null,items:[],dash:null,users:null,loaded:false,tab:'home',f:'aktif',nb:null});closeSheet();render();}
+function logout(){if(localStorage.hp&&S.t&&typeof API!=='undefined')fetch(API,{method:'POST',body:JSON.stringify({a:'unpush',t:S.t,tok:localStorage.hp})}).catch(()=>{});['ht','hu','hs','hp'].forEach(k=>localStorage.removeItem(k));Object.assign(S,{t:'',user:null,items:[],dash:null,users:null,loaded:false,tab:'home',f:'aktif',nb:null,pr:0});closeSheet();render();}
+
+/* ---------- Notifikasi HP ---------- */
+const PUSH=typeof FB!=='undefined'&&!/^PASTE/.test(FB.apiKey)&&'serviceWorker'in navigator&&'Notification'in window;
+const ld=s=>new Promise((r,j)=>{const e=document.createElement('script');e.src=s;e.onload=r;e.onerror=()=>j(new Error('Layanan notifikasi gagal dimuat'));document.head.appendChild(e);});
+async function enablePush(silent){
+  try{
+    if(Notification.permission!=='granted'){
+      if(silent)return;
+      if(await Notification.requestPermission()!=='granted')return toast('Izin ditolak. Aktifkan notifikasi di pengaturan situs Chrome.',1);
+    }
+    if(!window.firebase){const b='https://www.gstatic.com/firebasejs/10.12.2/';await ld(b+'firebase-app-compat.js');await ld(b+'firebase-messaging-compat.js');}
+    if(!firebase.apps.length)firebase.initializeApp(FB);
+    const m=firebase.messaging(),tok=await m.getToken({vapidKey:VAPID,serviceWorkerRegistration:await navigator.serviceWorker.ready});
+    if(!silent||tok!==localStorage.hp){await api('push',{tok});localStorage.hp=tok;}
+    if(!S.fm){S.fm=1;m.onMessage(()=>load(true));}
+    if(!silent){toast('Notifikasi HP aktif');render();}
+  }catch(e){if(!silent)toast(errm(e),1);}
+}
+async function testPush(){await enablePush();await run(()=>api('ptest'),'Percobaan dikirim. Cek layar HP.');}
+const pushBar=()=>PUSH&&Notification.permission!=='granted'?`<div class="card top"><div><b>Aktifkan notifikasi HP</b><div class="sub">Tugas dan pembaruan muncul di layar HP walau aplikasi tertutup.</div></div><button class="btn b-ok" style="width:auto;flex:none;padding:12px 18px" onclick="enablePush()">Aktifkan</button></div>`:'';
 
 /* ---------- Tampilan ---------- */
 function render(){
@@ -135,12 +156,12 @@ function go(t){S.tab=t;if(t==='notif'&&isP()){S.seen=localStorage.hs||'';localSt
 function homeV(){
   if(isP()){
     const a=S.items.filter(live),full=a.length>=2;
-    return `<div class="hero"><p>Permintaan aktif</p><b>${a.length}</b> <span>dari 2</span><div class="bar" style="background:rgba(255,255,255,.3)"><i style="width:${a.length*50}%;background:#fff"></i></div><p style="margin-top:10px;font-size:13px">${full?'Batas tercapai. Selesaikan hanca yang ada terlebih dahulu.':'Kamu masih bisa mengajukan '+(2-a.length)+' permintaan.'}</p></div><h2>Sedang berjalan</h2>${a.map(card).join('')||empty('Belum ada permintaan aktif','Tekan + Permintaan Hanca untuk mulai.')}`;
+    return pushBar()+`<div class="hero"><p>Permintaan aktif</p><b>${a.length}</b> <span>dari 2</span><div class="bar" style="background:rgba(255,255,255,.3)"><i style="width:${a.length*50}%;background:#fff"></i></div><p style="margin-top:10px;font-size:13px">${full?'Batas tercapai. Selesaikan hanca yang ada terlebih dahulu.':'Kamu masih bisa mengajukan '+(2-a.length)+' permintaan.'}</p></div><h2>Sedang berjalan</h2>${a.map(card).join('')||empty('Belum ada permintaan aktif','Tekan + Permintaan Hanca untuk mulai.')}`;
   }
   const d=S.dash,b=k=>d.by[k]||0,todo=S.items.filter(i=>mine(i).length).length;
   const tl=[['Aktif',d.aktif],['Menunggu SPV',b('Menunggu SPV')],['Proses jahit',b('Dalam Proses Jahit')+b('Perbaikan')],['Selesai',b('Selesai')],['Ditolak',b('Ditolak')],['Lewat 24 jam',d.lama]];
   const st=['Menunggu SPV','Menunggu Admin Kantor','Menunggu Admin Konveksi','Dalam Proses Jahit','Menunggu Verifikasi Kantor','Perbaikan'],m=Math.max(1,...st.map(b));
-  return `<div class="hero"><p>Perlu tindakanmu</p><b>${todo}</b><p style="margin-top:6px;font-size:13px">${todo?'Buka tab Notifikasi untuk memprosesnya.':'Semua beres. Tidak ada tugas menunggu.'}</p></div>
+  return pushBar()+`<div class="hero"><p>Perlu tindakanmu</p><b>${todo}</b><p style="margin-top:6px;font-size:13px">${todo?'Buka tab Notifikasi untuk memprosesnya.':'Semua beres. Tidak ada tugas menunggu.'}</p></div>
   <div class="tiles">${tl.map(t=>`<div class="tile"><b>${t[1]}</b><span>${t[0]}</span></div>`).join('')}</div>
   <div class="card"><b>Posisi permintaan aktif</b>${st.map(k=>`<div style="margin-top:10px;font-size:13px;display:flex;justify-content:space-between"><span>${k}</span><b>${b(k)}</b></div><div class="bar"><i style="width:${b(k)/m*100}%"></i></div>`).join('')}</div>
   <div class="card"><b>Total pcs</b><div class="row"><span class="mut">Dikirim ke penjahit</span><b>${d.pcsKirim}</b></div><div class="row"><span class="mut">Sudah selesai</span><b>${d.pcsSelesai}</b></div></div>
@@ -160,7 +181,7 @@ function notifV(){
   const a=[...S.items].sort((x,y)=>y.Update.localeCompare(x.Update)).slice(0,15);
   return `<h2 style="margin-top:4px">Pembaruan permintaanmu</h2>${a.map(i=>(i.Update>S.seen?'<span class="pill p-r" style="display:inline-block;margin-bottom:6px">Baru</span>':'')+card(i)).join('')||empty('Belum ada pembaruan','Status permintaanmu akan muncul di sini.')}`;
 }
-function akunV(){const u=S.user;return `<div class="card"><b style="font-size:17px">${esc(u.n)}</b><div class="sub">@${esc(u.u)} · ${RL[u.r]}</div></div><div style="display:grid;gap:10px">${u.r==='spv'?`<button class="btn b-ok" onclick="go('users')">Kelola pengguna</button>`:''}<button class="btn b-ghost" onclick="pwdSheet()">Ubah password</button><button class="btn b-no" onclick="logout()">Keluar</button></div>`;}
+function akunV(){const u=S.user;return `<div class="card"><b style="font-size:17px">${esc(u.n)}</b><div class="sub">@${esc(u.u)} · ${RL[u.r]}</div></div><div style="display:grid;gap:10px">${u.r==='spv'?`<button class="btn b-ok" onclick="go('users')">Kelola pengguna</button>`:''}${PUSH?`<button class="btn b-ghost" onclick="testPush()">Kirim notifikasi percobaan</button>`:''}<button class="btn b-ghost" onclick="pwdSheet()">Ubah password</button><button class="btn b-no" onclick="logout()">Keluar</button></div>`;}
 function usersV(){return `<div class="top" style="margin-bottom:12px"><button class="ib" onclick="go('akun')" aria-label="Kembali">←</button><b class="grow" style="margin-left:10px">Kelola pengguna</b></div><button class="btn b-ok" onclick="userSheet()" style="margin-bottom:12px">+ Tambah pengguna</button><input id="uq" placeholder="Cari nama atau username" value="${esc(S.uq)}" style="margin-bottom:12px"><div id="ulist">${ulist()}</div>`;}
 function ulist(){if(!S.users)return '<div class="sk"></div><div class="sk"></div>';const q=S.uq.toLowerCase();
   return S.users.filter(u=>!q||(u.un+' '+u.nama).toLowerCase().includes(q)).map(u=>`<div class="card" onclick="userSheet('${u.un}')" style="cursor:pointer"><div class="top"><b>${esc(u.nama)}</b><span class="pill ${u.aktif==='ya'?'p-ok':'p-no'}">${u.aktif==='ya'?'Aktif':'Nonaktif'}</span></div><div class="sub">@${esc(u.un)} · ${RL[u.role]||u.role}</div></div>`).join('')||empty('Pengguna tidak ditemukan');}
