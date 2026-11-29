@@ -67,25 +67,34 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RL={penjahit:'Penjahit',spv:'SPV Konveksi',admin_konveksi:'Admin Konveksi',admin_kantor:'Admin Kantor'};
 const DONE=['Ditolak','Selesai'];
-const PC={'Menunggu SPV':'w','Menunggu Admin Kantor':'w','Menunggu Admin Konveksi':'w','Menunggu Verifikasi Kantor':'w','Dalam Proses Jahit':'r','Perbaikan':'f','Selesai':'ok','Ditolak':'no'};
+const PC={'Menunggu SPV':'w','Menunggu Admin Kantor':'w','Menunggu Admin Konveksi':'w','Periksa SPV':'w','Dalam Proses Jahit':'r','Perbaikan':'f','Selesai':'ok','Ditolak':'no'};
+const PV={'Menunggu Verifikasi Kantor':['Menunggu diperiksa kantor','w'],'Perbaikan':['Perlu perbaikan','f'],'Terverifikasi':['Sudah diperiksa kantor','ok']};
+const pills=i=>`<span class="pill p-${PC[i.Status]}">${esc(i.Status)}</span>`+(PV[i.Verifikasi]?` <span class="pill p-${PV[i.Verifikasi][1]}">${PV[i.Verifikasi][0]}</span>`:'');
 const ACT={
  setuju:['Setuju','ok',[]],
  tolak:['Tolak','no',[['catatan','Catatan (opsional)']]],
  input:['Input Hanca','ok',[['kode','Kode Hanca'],['produk','Nama Produk'],['pcs','Jumlah Pcs Kirim','number'],['catatan','Catatan (opsional)']]],
  proses:['Proses Jahit','ok',[]],
  tidaksesuai:['Tidak Sesuai','no',[['catatan','Alasan tidak sesuai']]],
- kirim:['Kirim Kantor','ok',[['pcs','Jumlah pcs dikirim ke kantor','number'],['catatan','Catatan (opsional)']]],
+ kirim:['Kirim Kantor','ok',[['catatan','Catatan (opsional)']]],
+ sebagian:['Kirim Sebagian','warn',[['pcs','Jumlah pcs yang dikirim sekarang','number'],['catatan','Catatan (opsional)']]],
+ perbaikan:['Masih Perbaikan','warn',[['pcs','Jumlah pcs yang dikirim sekarang','number'],['rep','Jumlah pcs yang masih diperbaiki','number'],['catatan','Catatan (opsional)']]],
+ kirimspv:['Kirim Kantor','ok',[['catatan','Catatan (opsional)']]],
+ sebagianspv:['Kirim Sebagian','warn',[['pcs','Jumlah pcs yang diteruskan ke kantor','number'],['catatan','Catatan (opsional)']]],
+ perbaikanspv:['Masih Perbaikan','warn',[['pcs','Jumlah pcs yang diteruskan ke kantor (boleh 0)','number'],['rep','Jumlah pcs yang masih diperbaiki','number'],['catatan','Catatan (opsional)']]],
  selesai:['Selesai','ok',[]],
- perbaikan:['Masih ada perbaikan','warn',[['rep','Jumlah pcs yang perlu perbaikan','number'],['catatan','Catatan (opsional)']]]
+ editpcs:['Edit Pcs','ghost',[]]
 };
-const BTN={'Menunggu SPV':{spv:['setuju','tolak']},'Menunggu Admin Kantor':{admin_kantor:['input']},'Menunggu Admin Konveksi':{admin_konveksi:['proses','tidaksesuai']},'Dalam Proses Jahit':{admin_konveksi:['kirim']},'Perbaikan':{admin_konveksi:['kirim']},'Menunggu Verifikasi Kantor':{admin_kantor:['selesai','perbaikan']}};
+const BTN={'Menunggu SPV':{spv:['setuju','tolak']},'Menunggu Admin Kantor':{admin_kantor:['input']},'Menunggu Admin Konveksi':{admin_konveksi:['proses','tidaksesuai']},'Dalam Proses Jahit':{admin_konveksi:['kirim','sebagian','perbaikan']},'Perbaikan':{admin_konveksi:['kirim','sebagian','perbaikan'],spv:['kirimspv','sebagianspv','perbaikanspv']},'Periksa SPV':{spv:['kirimspv','sebagianspv','perbaikanspv']}};
 const ICON={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',bell:'<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>',user:'<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>',plus:'<path d="M12 5v14M5 12h14"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 01-2 2H4a2 2 0 01-2-2v-6z"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 let S={t:localStorage.ht||'',user:null,items:[],dash:null,users:null,tab:'home',f:'aktif',q:'',uq:'',loaded:false,busy:false,loading:false,nb:null,seen:''};
 try{if(S.t)S.user=JSON.parse(localStorage.hu||'null')}catch(e){}
 
 const live=i=>!DONE.includes(i.Status);
-const mine=i=>((BTN[i.Status]||{})[S.user.r]||[]);
+const op=i=>live(i)||(!isP()&&i.Verifikasi&&i.Verifikasi!=='Terverifikasi');
+const n0=x=>Number(x)||0,sisa=i=>Math.max(0,n0(i.PcsKirim)-n0(i.PcsTerkirim)-n0(i.PcsSetor)),EDT=['Menunggu Admin Konveksi','Dalam Proses Jahit','Periksa SPV','Perbaikan'];
+const mine=i=>{const r=S.user.r,a=((BTN[i.Status]||{})[r]||[]).slice();if(r==='admin_kantor'&&n0(i.PcsTerkirim)>n0(i.PcsSelesai))a.push('selesai');if(r==='spv'&&EDT.includes(i.Status))a.push('editpcs');return a;};
 const isP=()=>S.user.r==='penjahit';
 const fd=s=>s?String(s).slice(8,10)+'/'+String(s).slice(5,7)+' '+String(s).slice(11,16):'';
 const mx=()=>S.items.reduce((m,i)=>i.Update>m?i.Update:m,'');
@@ -159,12 +168,12 @@ function homeV(){
     return pushBar()+`<div class="hero"><p>Permintaan aktif</p><b>${a.length}</b> <span>dari 2</span><div class="bar" style="background:rgba(255,255,255,.3)"><i style="width:${a.length*50}%;background:#fff"></i></div><p style="margin-top:10px;font-size:13px">${full?'Batas tercapai. Selesaikan hanca yang ada terlebih dahulu.':'Kamu masih bisa mengajukan '+(2-a.length)+' permintaan.'}</p></div><h2>Sedang berjalan</h2>${a.map(card).join('')||empty('Belum ada permintaan aktif','Tekan + Permintaan Hanca untuk mulai.')}`;
   }
   const d=S.dash,b=k=>d.by[k]||0,todo=S.items.filter(i=>mine(i).length).length;
-  const tl=[['Aktif',d.aktif],['Menunggu SPV',b('Menunggu SPV')],['Proses jahit',b('Dalam Proses Jahit')+b('Perbaikan')],['Selesai',b('Selesai')],['Ditolak',b('Ditolak')],['Lewat 24 jam',d.lama]];
-  const st=['Menunggu SPV','Menunggu Admin Kantor','Menunggu Admin Konveksi','Dalam Proses Jahit','Menunggu Verifikasi Kantor','Perbaikan'],m=Math.max(1,...st.map(b));
+  const tl=[['Aktif',d.aktif],['Perlu SPV',b('Menunggu SPV')+b('Periksa SPV')],['Proses jahit',b('Dalam Proses Jahit')+b('Perbaikan')],['Selesai',b('Selesai')],['Ditolak',b('Ditolak')],['Lewat 24 jam',d.lama]];
+  const v=k=>(d.vf||{})[k]||0,st=[['Menunggu SPV',b('Menunggu SPV')],['Menunggu Admin Kantor',b('Menunggu Admin Kantor')],['Menunggu Admin Konveksi',b('Menunggu Admin Konveksi')],['Dalam Proses Jahit',b('Dalam Proses Jahit')],['Periksa SPV',b('Periksa SPV')],['Menunggu diperiksa kantor',v('Menunggu Verifikasi Kantor')],['Perlu perbaikan',b('Perbaikan')]],m=Math.max(1,...st.map(x=>x[1]));
   return pushBar()+`<div class="hero"><p>Perlu tindakanmu</p><b>${todo}</b><p style="margin-top:6px;font-size:13px">${todo?'Buka tab Notifikasi untuk memprosesnya.':'Semua beres. Tidak ada tugas menunggu.'}</p></div>
   <div class="tiles">${tl.map(t=>`<div class="tile"><b>${t[1]}</b><span>${t[0]}</span></div>`).join('')}</div>
-  <div class="card"><b>Posisi permintaan aktif</b>${st.map(k=>`<div style="margin-top:10px;font-size:13px;display:flex;justify-content:space-between"><span>${k}</span><b>${b(k)}</b></div><div class="bar"><i style="width:${b(k)/m*100}%"></i></div>`).join('')}</div>
-  <div class="card"><b>Total pcs</b><div class="row"><span class="mut">Dikirim ke penjahit</span><b>${d.pcsKirim}</b></div><div class="row"><span class="mut">Sudah selesai</span><b>${d.pcsSelesai}</b></div></div>
+  <div class="card"><b>Posisi permintaan</b>${st.map(([k,c])=>`<div style="margin-top:10px;font-size:13px;display:flex;justify-content:space-between"><span>${k}</span><b>${c}</b></div><div class="bar"><i style="width:${c/m*100}%"></i></div>`).join('')}</div>
+  <div class="card"><b>Total pcs</b><div class="row"><span class="mut">Dikirim ke penjahit</span><b>${d.pcsKirim}</b></div><div class="row"><span class="mut">Sudah diteruskan ke kantor</span><b>${d.pcsTerkirim||0}</b></div><div class="row"><span class="mut">Lolos periksa kantor</span><b>${d.pcsSelesai}</b></div></div>
   <h2>Per penjahit</h2><div class="card">${d.tj.map(t=>`<div class="row"><span>${esc(t.n)}</span><span class="mut">${t.aktif} aktif · ${t.total} total · ${t.pcs} pcs</span></div>`).join('')||'<span class="mut">Belum ada data</span>'}</div>
   <h2>Aktivitas terbaru</h2><div class="card">${d.log.map(l=>`<div class="row"><span><b>${esc(l[1])}</b> ${esc(l[4])}<br><span class="mut">${esc(l[2])}</span></span><span class="mut">${fd(l[0])}</span></div>`).join('')||'<span class="mut">Belum ada aktivitas</span>'}</div>`;
 }
@@ -174,7 +183,7 @@ function listV(){
 }
 function cards(){
   const q=S.q.toLowerCase();
-  return S.items.filter(i=>(S.f==='semua'||(S.f==='aktif'&&live(i))||(S.f==='selesai'&&!live(i))||(S.f==='perlu'&&mine(i).length))&&(!q||[i.No,i.NamaPenjahit,i.KodeHanca,i.Produk].join(' ').toLowerCase().includes(q))).map(card).join('')||empty('Tidak ada data','Ubah filter atau kata pencarian.');
+  return S.items.filter(i=>(S.f==='semua'||(S.f==='aktif'&&op(i))||(S.f==='selesai'&&!op(i))||(S.f==='perlu'&&mine(i).length))&&(!q||[i.No,i.NamaPenjahit,i.KodeHanca,i.Produk].join(' ').toLowerCase().includes(q))).map(card).join('')||empty('Tidak ada data','Ubah filter atau kata pencarian.');
 }
 function notifV(){
   if(!isP()){const a=S.items.filter(i=>mine(i).length);return `<h2 style="margin-top:4px">Perlu tindakanmu (${a.length})</h2>${a.map(card).join('')||empty('Tidak ada tugas','Tugas baru akan muncul di sini.')}`;}
@@ -187,7 +196,7 @@ function ulist(){if(!S.users)return '<div class="sk"></div><div class="sk"></div
   return S.users.filter(u=>!q||(u.un+' '+u.nama).toLowerCase().includes(q)).map(u=>`<div class="card" onclick="userSheet('${u.un}')" style="cursor:pointer"><div class="top"><b>${esc(u.nama)}</b><span class="pill ${u.aktif==='ya'?'p-ok':'p-no'}">${u.aktif==='ya'?'Aktif':'Nonaktif'}</span></div><div class="sub">@${esc(u.un)} · ${RL[u.role]||u.role}</div></div>`).join('')||empty('Pengguna tidak ditemukan');}
 function card(i){
   const b=mine(i),tl=[['Diajukan',i.NamaPenjahit,i.TglAjuan],[i.Status==='Ditolak'?'Ditolak SPV':'Disetujui SPV',i.SPV,i.TglSPV],['Input hanca',i.AdminKantor,i.TglInput],['Proses jahit',i.AdminKonveksi,i.TglProses]].filter(x=>x[2]);
-  return `<div class="card"><div class="top"><b>${esc(i.No)}</b><span class="pill p-${PC[i.Status]}">${esc(i.Status)}</span></div><div class="sub">${esc(i.NamaPenjahit)} · ${fd(i.TglAjuan)}</div>${i.KodeHanca?`<div class="prod">${esc(i.KodeHanca)} · ${esc(i.Produk)}</div><div class="sub">Kirim ${Number(i.PcsKirim)||0} pcs · Selesai ${Number(i.PcsSelesai)||0} pcs</div>`:''}${i.Status==='Ditolak'?'<div class="alert">Permintaan ditolak!! Selesaikan Hanca Yang Ada Terlebih Dahulu</div>':''}${i.Catatan?`<div class="note">${esc(i.Catatan)}</div>`:''}${b.length?`<div class="acts">${b.map(k=>`<button class="btn b-${ACT[k][1]}" onclick="openAct('${i.No}','${k}')">${ACT[k][0]}</button>`).join('')}</div>`:''}<details><summary>Riwayat proses</summary><div class="tl">${tl.map(x=>`<div><span>${x[0]} · ${esc(x[1])}</span><span>${fd(x[2])}</span></div>`).join('')}</div></details></div>`;
+  return `<div class="card"><div class="top"><b>${esc(i.No)}</b><span>${pills(i)}</span></div><div class="sub">${esc(i.NamaPenjahit)} · ${fd(i.TglAjuan)}</div>${i.KodeHanca?`<div class="prod">${esc(i.KodeHanca)} · ${esc(i.Produk)}</div><div class="sub">Total ${n0(i.PcsKirim)} pcs · Ke kantor ${n0(i.PcsTerkirim)} · Sisa ${sisa(i)} · Lolos periksa ${n0(i.PcsSelesai)}</div>${n0(i.PcsSetor)>0?`<div class="sub"><b>Menunggu SPV: ${esc(i.Usulan)}, ${n0(i.PcsSetor)} pcs</b></div>`:''}${n0(i.PcsPerbaikan)>0&&live(i)?`<div class="sub"><b>Masih diperbaiki: ${n0(i.PcsPerbaikan)} pcs</b></div>`:''}`:''}${i.Status==='Ditolak'?'<div class="alert">Permintaan ditolak!! Selesaikan Hanca Yang Ada Terlebih Dahulu</div>':''}${i.Catatan?`<div class="note">${esc(i.Catatan)}</div>`:''}${b.length?`<div class="acts">${b.map(k=>`<button class="btn b-${ACT[k][1]}" onclick="openAct('${i.No}','${k}')">${ACT[k][0]}</button>`).join('')}</div>`:''}<details><summary>Riwayat proses</summary><div class="tl">${tl.map(x=>`<div><span>${x[0]} · ${esc(x[1])}</span><span>${fd(x[2])}</span></div>`).join('')}</div></details></div>`;
 }
 
 /* ---------- Form (bottom sheet) ---------- */
@@ -204,7 +213,12 @@ async function run(fn,okMsg){
   catch(e){toast(errm(e),1);if(g)g.disabled=false;}
   finally{S.busy=false;busy(0);}
 }
-function openAct(no,k){const a=ACT[k];sheet(a[0],no,a[2],'Konfirmasi: '+a[0],a[1],d=>api('act',Object.assign({no,act:k},d)),a[0]+' berhasil');}
+function openAct(no,k){
+  const a=ACT[k],i=S.items.find(x=>x.Status&&x.No===no),sa=sisa(i),bt=i.Status==='Periksa SPV'?n0(i.PcsSetor):sa;
+  const H={kirim:'Sisa '+sa+' pcs akan diajukan ke SPV',sebagian:'Sisa belum dikirim: '+sa+' pcs',perbaikan:'Sisa belum dikirim: '+sa+' pcs',kirimspv:bt+' pcs akan diteruskan ke Admin Kantor',sebagianspv:'Maksimal '+bt+' pcs',perbaikanspv:'Maksimal '+bt+' pcs boleh diteruskan',selesai:(n0(i.PcsTerkirim)-n0(i.PcsSelesai))+' pcs akan ditandai sesuai',editpcs:'Sekarang '+n0(i.PcsKirim)+' pcs'};
+  const fs=k==='editpcs'?[['pcs','Jumlah pcs yang benar','number',n0(i.PcsKirim)],['catatan','Alasan (opsional)']]:a[2];
+  sheet(a[0],no+(H[k]?' · '+H[k]:''),fs,'Konfirmasi: '+a[0],a[1],d=>api('act',Object.assign({no,act:k},d)),a[0]+' berhasil');
+}
 function ajukan(){
   if(S.items.filter(live).length>=2)return toast('Maksimal 2 permintaan aktif. Selesaikan hanca yang ada terlebih dahulu.',1);
   sheet('Permintaan Hanca','Akan diteruskan ke SPV Konveksi',[['catatan','Catatan (opsional)']],'Kirim Permintaan','ok',d=>api('ajukan',d),'Permintaan terkirim ke SPV');
