@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Video Tutorial Antrian Hanca</title>
+<style>
+:root{--g:linear-gradient(135deg,#4f7cff,#8b5cf6);--ink:#1b1f3b;--mut:#6b7194;--bd:#e7e9f5;--soft:#f3f4fc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:radial-gradient(520px 260px at 100% -5%,#e1e8ff,transparent),radial-gradient(420px 240px at -10% 0,#f0e6ff,transparent),#fff;background-attachment:fixed;min-height:100dvh}
+main{max-width:480px;margin:0 auto;padding:16px 16px 40px}
+h1{margin:0 0 4px;font-size:22px;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mut{color:var(--mut);font-size:13px;margin:0}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:14px -16px;padding:2px 16px}
+.chip{border:1px solid var(--bd);background:#fff;border-radius:99px;padding:10px 16px;font-weight:600;font-size:14px;font-family:inherit;color:var(--mut);white-space:nowrap}.chip.on{background:var(--g);color:#fff;border-color:transparent}
+.phone{width:340px;max-width:100%;margin:0 auto;border:10px solid #1b1f3b;border-radius:38px;box-shadow:0 24px 50px -20px rgba(79,92,255,.55);overflow:hidden;background:#fff}
+.scr{position:relative;height:610px;overflow:hidden;font-size:13px;background:#fff}
+.hd{padding:12px 14px;border-bottom:1px solid var(--bd)}.gt{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:16px}.hd small{display:block;color:var(--mut);font-size:11px}
+.bd2{padding:12px;height:calc(100% - 118px);overflow:hidden}
+.card{border:1px solid var(--bd);border-radius:14px;padding:10px;margin-bottom:10px;background:#fff;box-shadow:0 6px 16px -12px rgba(79,92,255,.5)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:6px}.sub{color:var(--mut);font-size:12px;margin-top:3px}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.p-w{background:#fff4de;color:#a86400}.p-r{background:#e6edff;color:#2f55d4}.p-ok{background:#dcf6ee;color:#0b7a5e}.p-no{background:#ffe7e8;color:#b4232a}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.b{border:0;border-radius:11px;padding:9px 10px;font-weight:600;font-size:12px;flex:1 1 90px;font-family:inherit}
+.b-ok{background:var(--g);color:#fff}.b-no{background:#ffe7e8;color:#b4232a}.b-warn{background:#fff1d6;color:#8f5400}.b-ghost{background:var(--soft);color:var(--ink)}
+.hero{background:var(--g);color:#fff;border-radius:16px;padding:12px;margin-bottom:10px}.hero b{font-size:30px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.tiles div{border:1px solid var(--bd);border-radius:12px;padding:8px}.tiles b{font-size:18px;display:block}.tiles small{color:var(--mut);font-size:10px}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+h5{margin:8px 0}.em{text-align:center;color:var(--mut);padding:20px 0}
+.al{margin-top:8px;padding:8px;border-radius:10px;background:#fff0f0;color:#b4232a;font-weight:600;font-size:12px}
+.note{margin-top:8px;padding:8px;border-radius:10px;background:var(--soft);font-size:12px}
+.tl{margin-top:8px;font-size:12px;color:var(--mut)}.tl div{display:flex;justify-content:space-between;padding:2px 0}.lk{color:#4f5bd5}
+.nv{position:absolute;left:8px;right:8px;bottom:8px;display:flex;background:rgba(255,255,255,.92);border:1px solid var(--bd);border-radius:18px;padding:4px;box-shadow:0 8px 20px -10px rgba(79,92,255,.5)}
+.nv span{flex:1;text-align:center;padding:6px 0;border-radius:14px;font-size:15px;position:relative;color:var(--mut)}.nv small{display:block;font-size:9px;font-weight:600}.nv .on{background:var(--soft);color:#4f5bd5}
+.nv i{position:absolute;top:0;right:14px;background:#e5484d;color:#fff;font-size:9px;line-height:14px;border-radius:7px;min-width:14px;padding:0 3px;font-style:normal;font-weight:600}
+.fab{position:absolute;right:12px;bottom:76px;border:0;border-radius:99px;padding:12px 16px;background:var(--g);color:#fff;font-weight:700;font-size:13px;box-shadow:0 10px 20px -8px #6366f1;font-family:inherit}
+.ov{position:absolute;inset:0;background:rgba(27,31,59,.35)}
+.shx{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:14px;animation:up .3s}.shx h4{margin:0}.shx p{margin:2px 0 8px;color:var(--mut);font-size:12px}
+label{display:block;font-size:11px;font-weight:600;color:var(--mut);margin-bottom:8px}label input{display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--bd);border-radius:11px;font:inherit;color:var(--ink)}
+.ts{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#1b1f3b;color:#fff;padding:8px 12px;border-radius:12px;font-size:12px;white-space:nowrap;animation:fd .3s;z-index:8}
+.lg{padding:60px 22px}.logo{width:54px;height:54px;border-radius:18px;background:var(--g);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:800;margin-bottom:10px}
+.fl{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;margin-bottom:6px;opacity:.4;transition:.3s}.fl.on{opacity:1;background:var(--soft);transform:scale(1.02)}
+.fl .n{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.r-pj{background:#3c64eb}.r-sv{background:#7c4de8}.r-ak{background:#088c6c}.r-kv{background:#cc6e00}
+.hl{outline:3px solid #f59e0b;outline-offset:2px;animation:pulse 1s infinite}
+.tap{position:absolute;width:38px;height:38px;border-radius:50%;border:3px solid #f59e0b;background:rgba(245,158,11,.3);pointer-events:none;animation:rip 1s infinite;z-index:9}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}@keyframes fd{from{opacity:0}}@keyframes pulse{50%{outline-color:rgba(245,158,11,.3)}}@keyframes rip{from{transform:scale(.5);opacity:1}to{transform:scale(1.5);opacity:0}}
+.cap{margin-top:14px;background:#fff;border:1px solid var(--bd);border-radius:18px;padding:14px;min-height:92px;box-shadow:0 8px 24px -16px rgba(79,92,255,.5);font-size:15px}
+.bar{height:6px;background:var(--soft);border-radius:9px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--g);transition:width .4s}
+.ctl{display:flex;gap:10px;margin:12px 0}.ctl button,.opt button{border:0;border-radius:16px;min-height:54px;font-weight:700;font-size:15px;background:var(--soft);color:var(--ink);font-family:inherit}.ctl button{flex:1}.ctl .big{flex:3;background:var(--g);color:#fff}
+.opt{display:flex;gap:8px}.opt button{flex:1;min-height:46px;font-size:13px}
+details{margin-top:12px;font-size:13px;color:var(--mut)}summary{font-weight:600;color:#4f5bd5}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Video Tutorial Antrian Hanca</h1>
+<p class="mut">Pilih panduan, lalu tekan Putar. Suara pemandu akan menjelaskan tiap langkah.</p>
+<div class="chips" id="tabs"></div>
+<div class="phone"><div class="scr" id="scr"></div></div>
+<div class="cap"><div id="cap"></div><div class="bar"><i id="pg"></i></div></div>
+<div class="ctl"><button id="pv" aria-label="Sebelumnya">⏮</button><button id="pl" class="big">▶ Putar</button><button id="nx" aria-label="Berikutnya">⏭</button></div>
+<div class="opt"><button id="mt">🔊 Suara nyala</button><button id="sp">Kecepatan: Normal</button></div>
+<p class="mut" id="vn" style="margin-top:10px"></p>
+<details><summary>Suara tidak keluar?</summary><p>Naikkan volume media dan pastikan HP tidak dalam mode senyap. Suara berasal dari fitur text-to-speech di HP. Buka Setelan, cari "text-to-speech", pilih mesin Google, lalu pasang data suara Bahasa Indonesia. Kalau suara tetap tidak ada, teks di bawah layar tetap bisa dibaca.</p></details>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const sp=t=>t.replace(/\bpcs\b/gi,'pis').replace(/\bSPV\b/g,'es pe ve');
+const P=(t,c)=>`<span class="pill p-${c}">${t}</span>`;
+const Bt=b=>`<button class="b b-${b[1]}" data-t="${b[2]}">${b[0]}</button>`;
+const C=(no,st,c,sub,x,bt,id)=>`<div class="card" data-t="${id||''}"><div class="top"><b>${no}</b>${P(st,c)}</div><div class="sub">${sub}</div>${x||''}${bt?`<div class="acts">${bt.map(Bt).join('')}</div>`:''}</div>`;
+const S=(body,o)=>{o=o||{};return `<div class="hd"><b class="gt">Antrian Hanca</b><small>${o.u}</small></div><div class="bd2">${body}</div>${o.fab?'<button class="fab" data-t="fab">+ Permintaan Hanca</button>':''}<div class="nv">${[['home','🏠','Beranda'],['list','☰',o.l||'Antrian'],['notif','🔔','Notifikasi'],['akun','👤','Akun']].map(n=>`<span class="${o.n===n[0]?'on':''}" data-t="n-${n[0]}">${n[1]}<small>${n[2]}</small>${o.b&&n[0]==='notif'?'<i>'+o.b+'</i>':''}</span>`).join('')}</div>${o.ov||''}`;};
+const SH=(t,sub,f,btn,cls)=>`<div class="ov"></div><div class="shx"><h4>${t}</h4><p>${sub}</p>${f.map(x=>`<label>${x[0]}<input value="${x[1]}" readonly></label>`).join('')}<button class="b b-${cls||'ok'}" data-t="go" style="width:100%;margin-top:4px;min-height:44px">${btn}</button></div>`;
+const TO=m=>`<div class="ts">${m}</div>`;
+const PJ=(b,o)=>S(b,Object.assign({u:'Siti · Penjahit',l:'Riwayat'},o));
+const SV=(b,o)=>S(b,Object.assign({u:'Budi · SPV Konveksi'},o));
+const AK=(b,o)=>S(b,Object.assign({u:'Dewi · Admin Kantor'},o));
+const KV=(b,o)=>S(b,Object.assign({u:'Joko · Admin Konveksi'},o));
+const FL=a=>`<div class="hd"><b class="gt">Alur Kerja</b></div><div class="bd2">${[['Penjahit','pj','Minta hanca lewat tombol + Permintaan Hanca'],['SPV','sv','Setuju atau Tolak'],['Admin Kantor','ak','Isi kode hanca, produk, dan pcs'],['Admin Konveksi','kv','Cocokkan data, lalu Proses Jahit'],['Admin Konveksi','kv','Kirim Kantor, Kirim Sebagian, atau Masih Perbaikan'],['SPV','sv','Periksa, lalu teruskan ke Admin Kantor'],['Admin Kantor','ak','Periksa pcs yang masuk, lalu Selesai']].map((x,i)=>`<div class="fl ${i===a?'on':''}"><span class="n r-${x[1]}">${i+1}</span><div><b>${x[0]}</b><br>${x[2]}</div></div>`).join('')}</div>`;
+const LG='<div class="lg"><div class="logo">H</div><h3 style="margin:0 0 14px">Antrian Hanca</h3><label>Username<input value="siti" readonly></label><label>Password<input value="••••••" readonly></label><button class="b b-ok" data-t="masuk" style="width:100%;min-height:44px">Masuk</button></div>';
+const H0='<div class="hero" data-t="hero"><small>Permintaan aktif</small><br><b>0</b> dari 2</div><h5>Sedang berjalan</h5><div class="em">Belum ada permintaan aktif</div>';
+const N1='Siti · 27/11 09:10';
+const MS=C('HNC-0001','Menunggu SPV','w',N1,'',[['Setuju','ok','b-setuju'],['Tolak','no','b-tolak']],'card');
+const PS=C('HNC-0001','Periksa SPV','w','Siti · Total 10 pcs · Ke kantor 0 · Sisa 4','<div class="sub"><b>Menunggu SPV: Kirim Sebagian, 6 pcs</b></div>',[['Kirim Kantor','ok','b-kirim'],['Kirim Sebagian','warn','b-sebagian'],['Masih Perbaikan','warn','b-perb']],'card');
+const DJ=C('HNC-0001','Dalam Proses Jahit','r','Siti · K-2211 · Kemeja Pria · Total 10 pcs · Sisa 10','',[['Kirim Kantor','ok','b-kirim'],['Kirim Sebagian','warn','b-sebagian'],['Masih Perbaikan','warn','b-perb']],'card');
+const KT=C('HNC-0001','Dalam Proses Jahit','r','Siti · Total 10 pcs · Ke kantor 6 · Sisa 4',P('Menunggu diperiksa kantor','w'),[['Selesai','ok','b-selesai']],'card');
+const SPV_DASH='<div class="hero"><small>Perlu tindakanmu</small><br><b>1</b></div><div class="tiles"><div><b>3</b><small>Aktif</small></div><div><b>1</b><small>Perlu SPV</small></div><div><b>2</b><small>Proses jahit</small></div></div><h5>Per penjahit</h5><div class="card" data-t="pp"><div class="row"><span>Siti</span><span class="mut">1 aktif · 3 total</span></div><div class="row"><span>Rina</span><span class="mut">2 aktif · 5 total</span></div></div>';
+const T={
+alur:{n:'Alur Kerja',s:[
+['Selamat datang. Ini alur kerja Antrian Hanca dari awal sampai selesai. Pertama, penjahit meminta hanca lewat HP.',FL(0)],
+['Kedua, SPV memeriksa permintaan. Kalau boleh, tekan Setuju. Kalau belum boleh, tekan Tolak dan permintaan berhenti.',FL(1)],
+['Ketiga, Admin Kantor mengisi kode hanca, nama produk, dan jumlah pcs.',FL(2)],
+['Keempat, Admin Konveksi mencocokkan data dengan hanca yang asli. Kalau cocok, tekan Proses Jahit. Kalau tidak cocok, data kembali ke Admin Kantor.',FL(3)],
+['Kelima, setelah penjahit menyetor hasil jahit, Admin Konveksi memilih Kirim Kantor, Kirim Sebagian, atau Masih Perbaikan. Semuanya masuk ke SPV dulu.',FL(4)],
+['Keenam, SPV memeriksa lalu meneruskan pcs yang sudah sesuai ke Admin Kantor. Pcs yang belum diteruskan menjadi sisa dan bisa dikirim lagi.',FL(5)],
+['Terakhir, Admin Kantor memeriksa pcs yang masuk dan menekan Selesai. Status penjahit menjadi Selesai saat semua pcs sudah diteruskan SPV. Setiap langkah tercatat dengan nama dan jam.',FL(6)]]},
+penjahit:{n:'Penjahit',s:[
+['Panduan untuk penjahit. Buka aplikasi, isi username dan password dari SPV, lalu tekan Masuk.',LG,'masuk'],
+['Ini Beranda. Di sini terlihat berapa permintaanmu yang sedang berjalan. Maksimal dua permintaan.',PJ(H0,{n:'home',fab:1}),'hero'],
+['Untuk minta hanca, tekan tombol Permintaan Hanca di kanan bawah.',PJ(H0,{n:'home',fab:1}),'fab'],
+['Tulis catatan kalau perlu. Boleh dikosongkan. Lalu tekan Kirim Permintaan.',PJ(H0,{n:'home',fab:1,ov:SH('Permintaan Hanca','Akan diteruskan ke SPV Konveksi',[['Catatan (opsional)','']],'Kirim Permintaan')}),'go'],
+['Berhasil. Permintaan terkirim ke SPV. Statusnya Menunggu SPV, dan kamu bisa memantaunya di sini.',PJ('<div class="hero"><small>Permintaan aktif</small><br><b>1</b> dari 2</div>'+C('HNC-0001','Menunggu SPV','w',N1,'',0,'card'),{n:'home',fab:1,ov:TO('Permintaan terkirim ke SPV')}),'card'],
+['Kalau permintaan ditolak, muncul pesan merah. Selesaikan dulu hanca yang ada, lalu ajukan lagi.',PJ(C('HNC-0001','Ditolak','no',N1,'<div class="al" data-t="al">Permintaan ditolak!! Selesaikan Hanca Yang Ada Terlebih Dahulu</div>'),{n:'notif',b:1}),'al'],
+['Ketuk Riwayat proses untuk melihat siapa mengerjakan apa dan jam berapa. Kalau semua pcs sudah sampai ke kantor, statusnya Selesai.',PJ(C('HNC-0002','Selesai','ok','Siti · 26/11 08:00','<div class="sub">Total 10 pcs · Ke kantor 10 · Sisa 0</div><div class="tl" data-t="rw"><b class="lk">Riwayat proses</b><div>Diajukan · Siti <span>26/11 08:00</span></div><div>Disetujui SPV · Budi <span>26/11 08:20</span></div><div>Input hanca · Dewi <span>26/11 08:40</span></div><div>Proses jahit · Joko <span>26/11 09:00</span></div></div>'),{n:'list'}),'rw']]},
+spv:{n:'SPV Konveksi',s:[
+['Panduan untuk SPV. Kalau ada permintaan baru, kamu mendapat pemberitahuan. Buka tab Notifikasi.',SV(MS,{n:'notif',b:1}),'n-notif'],
+['Sebelum memutuskan, cek di Beranda bagian Per penjahit, berapa hanca yang sedang dikerjakan orang itu.',SV(SPV_DASH,{n:'home'}),'pp'],
+['Tekan Setuju kalau boleh, permintaan lanjut ke Admin Kantor. Tekan Tolak kalau belum boleh.',SV(MS,{n:'notif',b:1}),'b-setuju'],
+['Setelah dijahit, Admin Konveksi mengajukan pcs ke kamu dengan status Periksa SPV. Periksa dulu pcs-nya.',SV(PS,{n:'notif',b:1}),'card'],
+['Kirim Kantor meneruskan semuanya ke Admin Kantor. Kirim Sebagian meneruskan sebagian. Masih Perbaikan kalau ada pcs yang perlu dibetulkan.',SV(PS,{n:'notif',b:1}),'b-kirim'],
+['Contohnya Kirim Sebagian. Isi jumlah pcs yang diteruskan, lalu Konfirmasi. Kalau semua pcs sudah diteruskan, status penjahit otomatis Selesai.',SV(PS,{n:'notif',ov:SH('Kirim Sebagian','HNC-0001 · Maksimal 6 pcs',[['Jumlah pcs yang diteruskan ke kantor','6'],['Catatan (opsional)','']],'Konfirmasi: Kirim Sebagian','warn')}),'go'],
+['Kalau jumlah pcs dari Admin Kantor keliru, tekan Edit Pcs. Untuk menambah akun, buka Akun, lalu Kelola pengguna.',SV(C('HNC-0001','Dalam Proses Jahit','r','Siti · Total 10 pcs · Ke kantor 6 · Sisa 4','',[['Edit Pcs','ghost','b-edit']],'card'),{n:'notif'}),'b-edit']]},
+kantor:{n:'Admin Kantor',s:[
+['Panduan untuk Admin Kantor. Setelah SPV setuju, kamu mendapat pemberitahuan Siap diinput. Buka tab Notifikasi.',AK(C('HNC-0001','Menunggu Admin Kantor','w',N1,'',[['Input Hanca','ok','b-input']],'card'),{n:'notif',b:1}),'n-notif'],
+['Tekan Input Hanca.',AK(C('HNC-0001','Menunggu Admin Kantor','w',N1,'',[['Input Hanca','ok','b-input']],'card'),{n:'notif',b:1}),'b-input'],
+['Isi kode hanca, nama produk, dan jumlah pcs, lalu Konfirmasi. Data langsung diteruskan ke Admin Konveksi.',AK('',{n:'notif',ov:SH('Input Hanca','HNC-0001',[['Kode Hanca','K-2211'],['Nama Produk','Kemeja Pria'],['Jumlah Pcs Kirim','10'],['Catatan (opsional)','']],'Konfirmasi: Input Hanca')}),'go'],
+['Kalau Admin Konveksi menandai data tidak sesuai, kamu dapat pemberitahuan. Baca alasannya, betulkan, lalu isi lagi.',AK(C('HNC-0001','Menunggu Admin Kantor','w',N1,'<div class="note" data-t="nt">Jumlah pcs kurang 2. Mohon dicek lagi.</div>',[['Input Hanca','ok','b-input']],'card'),{n:'notif',b:1}),'nt'],
+['Saat SPV meneruskan pcs ke kantor, kamu mendapat pemberitahuan Hasil jahit dikirim. Periksa pcs yang diterima.',AK(KT,{n:'notif',b:1}),'card'],
+['Kalau sudah sesuai, tekan Selesai. Urusan perbaikan dan pengiriman susulan ada di Admin Konveksi dan SPV.',AK(KT,{n:'notif',b:1}),'b-selesai']]},
+konveksi:{n:'Admin Konveksi',s:[
+['Panduan untuk Admin Konveksi. Setelah kantor mengisi data hanca, kamu mendapat pemberitahuan Hanca siap dicek.',KV(C('HNC-0001','Menunggu Admin Konveksi','w','Siti · K-2211 · Kemeja Pria · 10 pcs','',[['Proses Jahit','ok','b-proses'],['Tidak Sesuai','no','b-tidak']],'card'),{n:'notif',b:1}),'card'],
+['Cocokkan kode, produk, dan jumlah pcs dengan hanca yang asli. Kalau cocok, tekan Proses Jahit.',KV(C('HNC-0001','Menunggu Admin Konveksi','w','Siti · K-2211 · Kemeja Pria · 10 pcs','',[['Proses Jahit','ok','b-proses'],['Tidak Sesuai','no','b-tidak']],'card'),{n:'notif',b:1}),'b-proses'],
+['Kalau tidak cocok, tekan Tidak Sesuai dan tulis alasannya. Data kembali ke Admin Kantor.',KV('',{n:'notif',ov:SH('Tidak Sesuai','HNC-0001',[['Alasan tidak sesuai','Jumlah pcs kurang 2']],'Konfirmasi: Tidak Sesuai','no')}),'go'],
+['Setelah penjahit menyetor hasil jahit, buka permintaannya yang berstatus Dalam Proses Jahit. Ada tiga pilihan.',KV(DJ,{n:'notif',b:1}),'card'],
+['Kirim Kantor mengirim semua sisa pcs. Kirim Sebagian kalau baru sebagian yang siap. Masih Perbaikan kalau ada pcs yang perlu dibetulkan.',KV(DJ,{n:'notif',b:1}),'b-kirim'],
+['Contohnya Kirim Sebagian. Isi jumlah pcs yang dikirim sekarang, lalu Konfirmasi. Statusnya menjadi Periksa SPV.',KV('',{n:'notif',ov:SH('Kirim Sebagian','HNC-0001 · Sisa belum dikirim: 10 pcs',[['Jumlah pcs yang dikirim sekarang','6'],['Catatan (opsional)','']],'Konfirmasi: Kirim Sebagian','warn')}),'go'],
+['Pcs yang belum dikirim menjadi sisa. Setelah perbaikan selesai, buka lagi permintaannya dan kirim sisanya lewat Kirim Kantor.',KV(C('HNC-0001','Periksa SPV','w','Siti · Total 10 pcs · Ke kantor 0 · Sisa 4','<div class="sub"><b>Menunggu SPV: Kirim Sebagian, 6 pcs</b></div>',0,'card'),{n:'notif',ov:TO('Kirim Sebagian berhasil')}),'card']]}
+};
+let K='alur',I=0,on=false,fin=false,tok=0,vc=null,mute=false,rate=1;
+const last=()=>T[K].s.length-1,tts='speechSynthesis'in window;
+function show(){
+  const s=T[K].s[I],c=$('#scr');c.innerHTML=s[1];
+  const e=s[2]&&c.querySelector('[data-t="'+s[2]+'"]');
+  if(e){e.classList.add('hl');const a=c.getBoundingClientRect(),b=e.getBoundingClientRect(),t=document.createElement('div');t.className='tap';t.style.left=(b.left-a.left+b.width/2-19)+'px';t.style.top=(b.top-a.top+b.height/2-19)+'px';c.appendChild(t);}
+  $('#cap').textContent=s[0]+(fin?'  Selesai. Pilih panduan lain di atas.':'');
+  $('#pg').style.width=((I+1)/(last()+1)*100)+'%';
+  $('#pl').textContent=on?'⏸ Jeda':(fin?'↺ Ulangi':'▶ Putar');
+}
+function say(t,done){
+  if(mute||!tts){setTimeout(done,Math.max(2500,t.length*75/rate));return;}
+  const u=new SpeechSynthesisUtterance(sp(t));u.lang='id-ID';if(vc)u.voice=vc;u.rate=rate;u.onend=done;u.onerror=done;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function run(){
+  const my=++tok;show();let d=0,safe;const t=T[K].s[I][0];
+  const nx=()=>{if(d||my!==tok)return;d=1;clearTimeout(safe);setTimeout(()=>{if(my!==tok||!on)return;if(I<last()){I++;run();}else{on=false;fin=true;show();}},900);};
+  safe=setTimeout(nx,t.length*120/rate+5000);say(t,nx);
+}
+function stop(){tok++;on=false;if(tts)speechSynthesis.cancel();}
+function go(n){const w=on;tok++;if(tts)speechSynthesis.cancel();I=Math.max(0,Math.min(last(),n));fin=false;on=w;if(w)run();else show();}
+function tabs(){$('#tabs').innerHTML=Object.keys(T).map(k=>`<button class="chip ${k===K?'on':''}" data-k="${k}">${T[k].n}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{stop();K=b.dataset.k;I=0;fin=false;tabs();show();});}
+$('#pl').onclick=()=>{if(on){stop();show();}else{if(fin){I=0;fin=false;}on=true;run();}};
+$('#pv').onclick=()=>go(I-1);$('#nx').onclick=()=>go(I+1);
+$('#mt').onclick=()=>{mute=!mute;$('#mt').textContent=mute?'🔇 Suara mati':'🔊 Suara nyala';};
+$('#sp').onclick=()=>{rate=rate===1?.85:1;$('#sp').textContent='Kecepatan: '+(rate===1?'Normal':'Pelan');};
+function pick(){const v=speechSynthesis.getVoices();vc=v.find(x=>/^id([-_]|$)/i.test(x.lang))||null;$('#vn').textContent=vc?'Suara: '+vc.name:'Suara Bahasa Indonesia belum terdeteksi di perangkat ini. Lihat petunjuk di bawah.';}
+if(tts){pick();speechSynthesis.onvoiceschanged=pick;}else $('#vn').textContent='Perangkat ini tidak mendukung suara. Teks tetap tampil.';
+tabs();show();
+</script></body></html>
