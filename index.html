@@ -58,6 +58,13 @@ body.busy::before{content:"";position:fixed;top:0;left:0;height:3px;width:40%;ba
 .login{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:24px 0}
 .logo{width:64px;height:64px;border-radius:20px;background:var(--g);display:grid;place-items:center;color:#fff;font-size:30px;font-weight:800;box-shadow:0 16px 30px -12px #6366f1;margin-bottom:16px}
 @keyframes fade{from{opacity:0}}@keyframes slide{from{transform:translateY(100%)}}@keyframes shim{to{background-position:-200% 0}}@keyframes bar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+#scan{position:fixed;inset:0;z-index:50;background:#0b0e24;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+#scan .sbox{position:relative;width:100%;max-width:420px;aspect-ratio:3/4;border-radius:24px;overflow:hidden;background:#000}
+#scan video{width:100%;height:100%;object-fit:cover}#rdr{position:absolute;inset:0}
+#scan .frm{position:absolute;left:10%;right:10%;top:35%;height:30%;border:3px solid #8b9cff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+#scan p{margin:0}#scan .btn{max-width:420px}
+.scw{display:flex;gap:8px;margin-top:6px}.scw input{margin-top:0!important;width:auto;flex:1;min-width:0}
+.scb{border:0;border-radius:14px;padding:0 16px;background:var(--g);color:#fff;font-weight:700;font-size:14px;min-height:48px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app"></div><div id="sheet"></div><div id="toast"></div>
@@ -73,7 +80,7 @@ const pills=i=>`<span class="pill p-${PC[i.Status]}">${esc(i.Status)}</span>`+(P
 const ACT={
  setuju:['Setuju','ok',[]],
  tolak:['Tolak','no',[['catatan','Catatan (opsional)']]],
- input:['Input Hanca','ok',[['kode','Kode Hanca'],['produk','Nama Produk'],['pcs','Jumlah Pcs Kirim','number'],['catatan','Catatan (opsional)']]],
+ input:['Input Hanca','ok',[['kode','Kode Hanca','scan'],['produk','Nama Produk'],['pcs','Jumlah Pcs Kirim','number'],['catatan','Catatan (opsional)']]],
  proses:['Proses Jahit','ok',[]],
  tidaksesuai:['Tidak Sesuai','no',[['catatan','Alasan tidak sesuai']]],
  kirim:['Kirim Kantor','ok',[['catatan','Catatan (opsional)']]],
@@ -146,26 +153,58 @@ async function enablePush(silent){
 async function testPush(){await enablePush();await run(()=>api('ptest'),'Percobaan dikirim. Cek layar HP.');}
 const pushBar=()=>PUSH&&Notification.permission!=='granted'?`<div class="card top"><div><b>Aktifkan notifikasi HP</b><div class="sub">Tugas dan pembaruan muncul di layar HP walau aplikasi tertutup.</div></div><button class="btn b-ok" style="width:auto;flex:none;padding:12px 18px" onclick="enablePush()">Aktifkan</button></div>`:'';
 
+/* ---------- Scan barcode, pencarian, kuota ---------- */
+async function scan(cb){
+  const ov=document.createElement('div');ov.id='scan';
+  ov.innerHTML='<div class="sbox"><video playsinline muted></video><div id="rdr"></div><div class="frm"></div></div><p>Arahkan kamera ke barcode</p><button class="btn b-ghost" id="scx">Tutup</button>';
+  document.body.appendChild(ov);
+  let st=null,h=null,x=0;
+  const end=()=>{x=1;if(st)st.getTracks().forEach(t=>t.stop());if(h)h.stop().catch(()=>{});ov.remove();};
+  $('#scx').onclick=end;
+  const hit=c=>{if(x)return;end();if(navigator.vibrate)navigator.vibrate(80);cb(String(c).trim());};
+  try{
+    const v=ov.querySelector('video');
+    if('BarcodeDetector'in window){
+      st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=st;await v.play();
+      const d=new BarcodeDetector(),tick=async()=>{if(x)return;try{const r=await d.detect(v);if(r.length)return hit(r[0].rawValue);}catch(e){}setTimeout(tick,200);};tick();
+    }else{
+      v.style.display='none';ov.querySelector('.frm').style.display='none';
+      await ld('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');
+      h=new Html5Qrcode('rdr');await h.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:160}},hit,()=>{});
+    }
+  }catch(e){end();toast(e&&e.name==='NotAllowedError'?'Izin kamera ditolak. Aktifkan lewat pengaturan situs di Chrome.':'Kamera tidak bisa dibuka. Ketik kodenya manual.',1);}
+}
+const scanKode=id=>scan(c=>{const e=$('#'+id);if(e)e.value=c;toast('Kode terbaca: '+c);});
+function scanQ(){scan(c=>{S.q=c;render();toast('Mencari: '+c);});}
+const nz=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]/g,'');
+const qf=i=>{const q=nz(S.q);return !q||[i.KodeHanca,i.No,i.NamaPenjahit,i.Produk].some(x=>nz(x).includes(q));};
+const nlist=()=>S.items.filter(i=>mine(i).length&&qf(i)).map(card).join('')||empty('Tidak ada tugas','Tugas baru atau hasil pencarian akan muncul di sini.');
+const sbar=()=>`<span class="scw" style="margin:0 0 12px"><input id="sq" type="search" placeholder="Cari kode hanca, no, atau penjahit" value="${esc(S.q)}" autocomplete="off"><button type="button" class="scb" onclick="scanQ()">Scan</button></span>`;
+function kuotaV(){return `<div class="top" style="margin-bottom:12px"><button class="ib" onclick="go('akun')" aria-label="Kembali">←</button><b class="grow" style="margin-left:10px">Kuota permintaan penjahit</b></div><p class="sub" style="margin:0 0 12px">Bawaan: maksimal 2 permintaan aktif. Naikkan untuk penjahit yang butuh lebih banyak.</p><input id="uq" placeholder="Cari nama penjahit" value="${esc(S.uq)}" style="margin-bottom:12px"><div id="ulist">${qlist()}</div>`;}
+function qlist(){if(!S.users)return '<div class="sk"></div><div class="sk"></div>';const q=S.uq.toLowerCase();
+  return S.users.filter(u=>u.role==='penjahit'&&(!q||(u.un+' '+u.nama).toLowerCase().includes(q))).map(u=>`<div class="card"><div class="top"><div><b>${esc(u.nama)}</b><div class="sub">@${esc(u.un)} · ${u.ak} aktif dari kuota ${u.kuota}</div></div><button class="btn b-ok" style="width:auto;flex:none;padding:10px 16px;min-height:44px" onclick="kuotaSheet('${u.un}')">Atur kuota</button></div></div>`).join('')||empty('Penjahit tidak ditemukan');}
+function kuotaSheet(un){const u=S.users.find(x=>x.un===un);sheet('Atur kuota','@'+u.un+' · sekarang '+u.ak+' aktif',[['k','Maksimal permintaan aktif','number',u.kuota]],'Simpan kuota','ok',async d=>{await api('kuota',{un,k:d.k});await loadUsers();},'Kuota disimpan');}
+
 /* ---------- Tampilan ---------- */
 function render(){
   const app=$('#app');
   if(!S.user){app.innerHTML=`<div class="login"><div class="logo">H</div><h1 style="margin:0;font-size:26px">Antrian Hanca</h1><p class="mut" style="margin:4px 0 22px">Masuk untuk mengajukan dan memantau permintaan hanca.</p><form id="lf"><label>Username<input id="lu" autocomplete="username" autocapitalize="none" required></label><label>Password<input id="lp" type="password" autocomplete="current-password" required></label><button class="btn b-ok" id="lb">Masuk</button></form></div>`;bindLogin();return;}
-  const p=isP(),n=badge(),cur=S.tab==='users'?'akun':S.tab;
+  const p=isP(),n=badge(),cur=['users','kuota'].includes(S.tab)?'akun':S.tab;
   const tabs=[['home','Beranda','home'],['list',p?'Riwayat':'Antrian','list'],['notif','Notifikasi','bell'],['akun','Akun','user']];
-  app.innerHTML=`<header><div class="grow"><h1>Antrian Hanca</h1><small>${esc(S.user.n)} · ${RL[S.user.r]}</small></div><button class="ib" onclick="load()" aria-label="Segarkan">↻</button></header><main>${S.loaded?({home:homeV,list:listV,notif:notifV,akun:akunV,users:usersV})[S.tab]():'<div class="sk"></div><div class="sk"></div><div class="sk"></div>'}</main>${p&&cur!=='akun'?`<button class="fab" onclick="ajukan()">${ic('plus')}Permintaan Hanca</button>`:''}<nav><div class="in">${tabs.map(t=>`<button class="${cur===t[0]?'on':''}" onclick="go('${t[0]}')">${ic(t[2])}${t[1]}${t[0]==='notif'&&n?`<span class="bd">${n}</span>`:''}</button>`).join('')}</div></nav>`;
+  app.innerHTML=`<header><div class="grow"><h1>Antrian Hanca</h1><small>${esc(S.user.n)} · ${RL[S.user.r]}</small></div><button class="ib" onclick="load()" aria-label="Segarkan">↻</button></header><main>${S.loaded?({home:homeV,list:listV,notif:notifV,akun:akunV,users:usersV,kuota:kuotaV})[S.tab]():'<div class="sk"></div><div class="sk"></div><div class="sk"></div>'}</main>${p&&cur!=='akun'?`<button class="fab" onclick="ajukan()">${ic('plus')}Permintaan Hanca</button>`:''}<nav><div class="in">${tabs.map(t=>`<button class="${cur===t[0]?'on':''}" onclick="go('${t[0]}')">${ic(t[2])}${t[1]}${t[0]==='notif'&&n?`<span class="bd">${n}</span>`:''}</button>`).join('')}</div></nav>`;
   const s=$('#sq'),u=$('#uq');
-  if(s)s.oninput=()=>{S.q=s.value;$('#cards').innerHTML=cards();};
-  if(u)u.oninput=()=>{S.uq=u.value;$('#ulist').innerHTML=ulist();};
+  if(s)s.oninput=()=>{S.q=s.value;$('#cards').innerHTML=(S.tab==='notif'?nlist:cards)();};
+  if(u)u.oninput=()=>{S.uq=u.value;$('#ulist').innerHTML=(S.tab==='kuota'?qlist:ulist)();};
 }
 function bindLogin(){$('#lf').onsubmit=async e=>{e.preventDefault();const b=$('#lb');b.disabled=true;busy(1);
   try{const j=await api('login',{u:$('#lu').value,p:$('#lp').value});S.t=j.t;S.user=j.user;localStorage.ht=j.t;localStorage.hu=JSON.stringify(j.user);localStorage.removeItem('hs');Object.assign(S,{loaded:false,nb:null,f:'aktif',tab:'home'});render();load();}
   catch(x){toast(errm(x),1);b.disabled=false;}finally{busy(0);}};}
-function go(t){S.tab=t;if(t==='notif'&&isP()){S.seen=localStorage.hs||'';localStorage.hs=mx();}if(t==='users')loadUsers();scrollTo(0,0);render();}
+function go(t){if(t!==S.tab)S.q='';S.tab=t;if(t==='notif'&&isP()){S.seen=localStorage.hs||'';localStorage.hs=mx();}if(t==='users'||t==='kuota')loadUsers();scrollTo(0,0);render();}
 
 function homeV(){
   if(isP()){
-    const a=S.items.filter(live),full=a.length>=2;
-    return pushBar()+`<div class="hero"><p>Permintaan aktif</p><b>${a.length}</b> <span>dari 2</span><div class="bar" style="background:rgba(255,255,255,.3)"><i style="width:${a.length*50}%;background:#fff"></i></div><p style="margin-top:10px;font-size:13px">${full?'Batas tercapai. Selesaikan hanca yang ada terlebih dahulu.':'Kamu masih bisa mengajukan '+(2-a.length)+' permintaan.'}</p></div><h2>Sedang berjalan</h2>${a.map(card).join('')||empty('Belum ada permintaan aktif','Tekan + Permintaan Hanca untuk mulai.')}`;
+    const a=S.items.filter(live),kq=S.user.k||2,full=a.length>=kq;
+    return pushBar()+`<div class="hero"><p>Permintaan aktif</p><b>${a.length}</b> <span>dari ${kq}</span><div class="bar" style="background:rgba(255,255,255,.3)"><i style="width:${Math.min(100,a.length/kq*100)}%;background:#fff"></i></div><p style="margin-top:10px;font-size:13px">${full?'Batas tercapai. Selesaikan hanca yang ada terlebih dahulu.':'Kamu masih bisa mengajukan '+(kq-a.length)+' permintaan.'}</p></div><h2>Sedang berjalan</h2>${a.map(card).join('')||empty('Belum ada permintaan aktif','Tekan + Permintaan Hanca untuk mulai.')}`;
   }
   const d=S.dash,b=k=>d.by[k]||0,todo=S.items.filter(i=>mine(i).length).length;
   const tl=[['Aktif',d.aktif],['Perlu SPV',b('Menunggu SPV')+b('Periksa SPV')],['Proses jahit',b('Dalam Proses Jahit')+b('Perbaikan')],['Selesai',b('Selesai')],['Ditolak',b('Ditolak')],['Lewat 24 jam',d.lama]];
@@ -179,18 +218,17 @@ function homeV(){
 }
 function listV(){
   const fl=isP()?[['aktif','Aktif'],['selesai','Selesai'],['semua','Semua']]:[['aktif','Aktif'],['perlu','Perlu tindakan'],['selesai','Selesai'],['semua','Semua']];
-  return `<div class="chips">${fl.map(f=>`<button class="chip ${S.f===f[0]?'on':''}" onclick="S.f='${f[0]}';render()">${f[1]}</button>`).join('')}</div>${isP()?'':`<input id="sq" placeholder="Cari no, penjahit, kode, produk" value="${esc(S.q)}" style="margin-bottom:12px">`}<div id="cards">${cards()}</div>`;
+  return `<div class="chips">${fl.map(f=>`<button class="chip ${S.f===f[0]?'on':''}" onclick="S.f='${f[0]}';render()">${f[1]}</button>`).join('')}</div>${isP()?'':sbar()}<div id="cards">${cards()}</div>`;
 }
 function cards(){
-  const q=S.q.toLowerCase();
-  return S.items.filter(i=>(S.f==='semua'||(S.f==='aktif'&&op(i))||(S.f==='selesai'&&!op(i))||(S.f==='perlu'&&mine(i).length))&&(!q||[i.No,i.NamaPenjahit,i.KodeHanca,i.Produk].join(' ').toLowerCase().includes(q))).map(card).join('')||empty('Tidak ada data','Ubah filter atau kata pencarian.');
+  return S.items.filter(i=>(S.f==='semua'||(S.f==='aktif'&&op(i))||(S.f==='selesai'&&!op(i))||(S.f==='perlu'&&mine(i).length))&&qf(i)).map(card).join('')||empty('Tidak ada data','Ubah filter atau kata pencarian.');
 }
 function notifV(){
-  if(!isP()){const a=S.items.filter(i=>mine(i).length);return `<h2 style="margin-top:4px">Perlu tindakanmu (${a.length})</h2>${a.map(card).join('')||empty('Tidak ada tugas','Tugas baru akan muncul di sini.')}`;}
+  if(!isP()){const a=S.items.filter(i=>mine(i).length);return `<h2 style="margin-top:4px">Perlu tindakanmu (${a.length})</h2>${sbar()}<div id="cards">${nlist()}</div>`;}
   const a=[...S.items].sort((x,y)=>y.Update.localeCompare(x.Update)).slice(0,15);
   return `<h2 style="margin-top:4px">Pembaruan permintaanmu</h2>${a.map(i=>(i.Update>S.seen?'<span class="pill p-r" style="display:inline-block;margin-bottom:6px">Baru</span>':'')+card(i)).join('')||empty('Belum ada pembaruan','Status permintaanmu akan muncul di sini.')}`;
 }
-function akunV(){const u=S.user;return `<div class="card"><b style="font-size:17px">${esc(u.n)}</b><div class="sub">@${esc(u.u)} · ${RL[u.r]}</div></div><div style="display:grid;gap:10px">${u.r==='spv'?`<button class="btn b-ok" onclick="go('users')">Kelola pengguna</button>`:''}${PUSH?`<button class="btn b-ghost" onclick="testPush()">Kirim notifikasi percobaan</button>`:''}<button class="btn b-ghost" onclick="pwdSheet()">Ubah password</button><button class="btn b-no" onclick="logout()">Keluar</button></div>`;}
+function akunV(){const u=S.user;return `<div class="card"><b style="font-size:17px">${esc(u.n)}</b><div class="sub">@${esc(u.u)} · ${RL[u.r]}</div></div><div style="display:grid;gap:10px">${u.r==='spv'?`<button class="btn b-ok" onclick="go('users')">Kelola pengguna</button><button class="btn b-ok" onclick="go('kuota')">Atur kuota penjahit</button>`:''}${PUSH?`<button class="btn b-ghost" onclick="testPush()">Kirim notifikasi percobaan</button>`:''}<button class="btn b-ghost" onclick="pwdSheet()">Ubah password</button><button class="btn b-no" onclick="logout()">Keluar</button></div>`;}
 function usersV(){return `<div class="top" style="margin-bottom:12px"><button class="ib" onclick="go('akun')" aria-label="Kembali">←</button><b class="grow" style="margin-left:10px">Kelola pengguna</b></div><button class="btn b-ok" onclick="userSheet()" style="margin-bottom:12px">+ Tambah pengguna</button><input id="uq" placeholder="Cari nama atau username" value="${esc(S.uq)}" style="margin-bottom:12px"><div id="ulist">${ulist()}</div>`;}
 function ulist(){if(!S.users)return '<div class="sk"></div><div class="sk"></div>';const q=S.uq.toLowerCase();
   return S.users.filter(u=>!q||(u.un+' '+u.nama).toLowerCase().includes(q)).map(u=>`<div class="card" onclick="userSheet('${u.un}')" style="cursor:pointer"><div class="top"><b>${esc(u.nama)}</b><span class="pill ${u.aktif==='ya'?'p-ok':'p-no'}">${u.aktif==='ya'?'Aktif':'Nonaktif'}</span></div><div class="sub">@${esc(u.un)} · ${RL[u.role]||u.role}</div></div>`).join('')||empty('Pengguna tidak ditemukan');}
@@ -200,7 +238,7 @@ function card(i){
 }
 
 /* ---------- Form (bottom sheet) ---------- */
-const fld=f=>`<label>${f[1]}${f[2]==='select'?`<select id="f_${f[0]}">${f[4].map(o=>`<option value="${o[0]}"${o[0]===f[3]?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input id="f_${f[0]}" type="${f[2]||'text'}"${f[2]==='number'?' inputmode="numeric" min="0"':''} value="${esc(f[3]||'')}" autocomplete="off">`}</label>`;
+const fld=f=>{const i=`<input id="f_${f[0]}" type="${f[2]==='scan'?'text':(f[2]||'text')}"${f[2]==='number'?' inputmode="numeric" min="0"':''} value="${esc(f[3]||'')}" autocomplete="off">`;return `<label>${f[1]}${f[2]==='select'?`<select id="f_${f[0]}">${f[4].map(o=>`<option value="${o[0]}"${o[0]===f[3]?' selected':''}>${o[1]}</option>`).join('')}</select>`:f[2]==='scan'?`<span class="scw">${i}<button type="button" class="scb" onclick="scanKode('f_${f[0]}')">Scan</button></span>`:i}</label>`;};
 function sheet(title,sub,fs,label,cls,fn,okMsg){
   $('#sheet').innerHTML=`<div class="back" onclick="closeSheet()"></div><div class="sh"><h3>${title}</h3><p class="mut" style="margin:2px 0 14px">${esc(sub)}</p>${fs.map(fld).join('')}<button class="btn b-${cls}" id="go">${label}</button><button class="btn b-ghost" onclick="closeSheet()">Batal</button></div>`;
   const f0=fs[0]&&$('#f_'+fs[0][0]);if(f0)f0.focus();
@@ -220,11 +258,11 @@ function openAct(no,k){
   sheet(a[0],no+(H[k]?' · '+H[k]:''),fs,'Konfirmasi: '+a[0],a[1],d=>api('act',Object.assign({no,act:k},d)),a[0]+' berhasil');
 }
 function ajukan(){
-  if(S.items.filter(live).length>=2)return toast('Maksimal 2 permintaan aktif. Selesaikan hanca yang ada terlebih dahulu.',1);
+  const kq=S.user.k||2;if(S.items.filter(live).length>=kq)return toast('Maksimal '+kq+' permintaan aktif. Selesaikan hanca yang ada terlebih dahulu.',1);
   sheet('Permintaan Hanca','Akan diteruskan ke SPV Konveksi',[['catatan','Catatan (opsional)']],'Kirim Permintaan','ok',d=>api('ajukan',d),'Permintaan terkirim ke SPV');
 }
 function pwdSheet(){sheet('Ubah password','@'+S.user.u,[['old','Password lama','password'],['nw','Password baru (min. 6 karakter)','password']],'Simpan password','ok',async d=>{const j=await api('pwd',d);S.t=j.t;localStorage.ht=j.t;},'Password diubah');}
-async function loadUsers(){try{S.users=(await api('ul')).users;if(S.tab==='users')render();}catch(e){toast(errm(e),1);}}
+async function loadUsers(){try{S.users=(await api('ul')).users;if(S.tab==='users'||S.tab==='kuota')render();}catch(e){toast(errm(e),1);}}
 function userSheet(un){
   const u=un&&S.users.find(x=>x.un===un);
   const fs=[...(u?[]:[['un','Username (huruf kecil/angka)']]),['nama','Nama lengkap','text',u?u.nama:''],['role','Peran','select',u?u.role:'penjahit',Object.keys(RL).map(k=>[k,RL[k]])],...(u?[['aktif','Status','select',u.aktif,[['ya','Aktif'],['tidak','Nonaktif']]]]:[]),['pw',u?'Password baru (kosongkan jika tidak diubah)':'Password (min. 6 karakter)','password']];
