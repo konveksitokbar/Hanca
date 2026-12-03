@@ -62,7 +62,7 @@ body.busy::before{content:"";position:fixed;top:0;left:0;height:3px;width:40%;ba
 #scan .sbox{position:relative;width:100%;max-width:420px;aspect-ratio:3/4;border-radius:24px;overflow:hidden;background:#000}
 #scan video{width:100%;height:100%;object-fit:cover}#rdr{position:absolute;inset:0}
 #scan .frm{position:absolute;left:10%;right:10%;top:35%;height:30%;border:3px solid #8b9cff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
-#scan p{margin:0}#scan .btn{max-width:420px}
+#scan p{margin:0;text-align:center;max-width:420px;font-size:14px;min-height:40px}#scan .btn{max-width:420px}
 .scw{display:flex;gap:8px;margin-top:6px}.scw input{margin-top:0!important;width:auto;flex:1;min-width:0}
 .scb{border:0;border-radius:14px;padding:0 16px;background:var(--g);color:#fff;font-weight:700;font-size:14px;min-height:48px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -154,25 +154,45 @@ async function testPush(){await enablePush();await run(()=>api('ptest'),'Percoba
 const pushBar=()=>PUSH&&Notification.permission!=='granted'?`<div class="card top"><div><b>Aktifkan notifikasi HP</b><div class="sub">Tugas dan pembaruan muncul di layar HP walau aplikasi tertutup.</div></div><button class="btn b-ok" style="width:auto;flex:none;padding:12px 18px" onclick="enablePush()">Aktifkan</button></div>`:'';
 
 /* ---------- Scan barcode, pencarian, kuota ---------- */
+const LIB='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+const zx=()=>window.Html5Qrcode?Promise.resolve():ld(LIB);
+const zf=()=>{const F=Html5QrcodeSupportedFormats;return{verbose:false,formatsToSupport:[F.QR_CODE,F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR,F.DATA_MATRIX]};};
 async function scan(cb){
   const ov=document.createElement('div');ov.id='scan';
-  ov.innerHTML='<div class="sbox"><video playsinline muted></video><div id="rdr"></div><div class="frm"></div></div><p>Arahkan kamera ke barcode</p><button class="btn b-ghost" id="scx">Tutup</button>';
+  ov.innerHTML='<div class="sbox"><video playsinline muted></video><div id="rdr"></div><div class="frm"></div></div><p id="scs">Menyiapkan kamera...</p><button class="btn b-ok" id="scp">Ambil foto barcode</button><input type="file" accept="image/*" capture="environment" id="scf" hidden><div id="rdr2" hidden></div><button class="btn b-ghost" id="scx">Tutup</button>';
   document.body.appendChild(ov);
-  let st=null,h=null,x=0;
-  const end=()=>{x=1;if(st)st.getTracks().forEach(t=>t.stop());if(h)h.stop().catch(()=>{});ov.remove();};
-  $('#scx').onclick=end;
+  const say=m=>{const e=$('#scs');if(e)e.textContent=m;};
+  let st=null,h=null,x=0,tm=0,native=false;
+  const end=()=>{x=1;clearTimeout(tm);if(st)st.getTracks().forEach(t=>t.stop());if(h)h.stop().catch(()=>{});ov.remove();};
   const hit=c=>{if(x)return;end();if(navigator.vibrate)navigator.vibrate(80);cb(String(c).trim());};
+  $('#scx').onclick=end;$('#scp').onclick=()=>$('#scf').click();
+  $('#scf').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;say('Membaca foto...');let c='';
+    try{if(native){const r=await new BarcodeDetector().detect(await createImageBitmap(f));if(r.length)c=r[0].rawValue;}}catch(er){}
+    if(!c){try{await zx();c=await new Html5Qrcode('rdr2',zf()).scanFile(f,false);}catch(er){}}
+    if(c)hit(c);else say('Barcode tidak terbaca di foto. Dekatkan, pastikan terang dan tidak buram, lalu foto lagi.');
+  };
+  const v=ov.querySelector('video');
+  const fb=async()=>{
+    if(st){st.getTracks().forEach(t=>t.stop());st=null;}
+    v.style.display='none';ov.querySelector('.frm').style.display='none';say('Memuat pembaca cadangan...');
+    await zx();if(x)return;
+    h=new Html5Qrcode('rdr',zf());
+    await h.start({facingMode:'environment'},{fps:15,qrbox:(w,t)=>({width:Math.floor(w*.9),height:Math.floor(t*.45)})},hit,()=>{});
+    if(x)h.stop().catch(()=>{});else say('Pembaca cadangan aktif. Letakkan barcode di dalam kotak.');
+  };
   try{
-    const v=ov.querySelector('video');
-    if('BarcodeDetector'in window){
-      st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=st;await v.play();
-      const d=new BarcodeDetector(),tick=async()=>{if(x)return;try{const r=await d.detect(v);if(r.length)return hit(r[0].rawValue);}catch(e){}setTimeout(tick,200);};tick();
-    }else{
-      v.style.display='none';ov.querySelector('.frm').style.display='none';
-      await ld('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');
-      h=new Html5Qrcode('rdr');await h.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:160}},hit,()=>{});
-    }
-  }catch(e){end();toast(e&&e.name==='NotAllowedError'?'Izin kamera ditolak. Aktifkan lewat pengaturan situs di Chrome.':'Kamera tidak bisa dibuka. Ketik kodenya manual.',1);}
+    if('BarcodeDetector'in window){try{native=(await BarcodeDetector.getSupportedFormats()).length>0;}catch(e){}}
+    if(native){
+      st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+      try{await st.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(e){}
+      v.srcObject=st;await v.play();say('Arahkan kamera ke barcode (pembaca bawaan HP).');
+      const d=new BarcodeDetector();let er=0;
+      const tick=async()=>{if(x)return;try{const r=await d.detect(v);er=0;if(r.length)return hit(r[0].rawValue);}catch(e){if(++er>=5){native=false;fb().catch(()=>{end();toast('Pembaca barcode gagal dimuat. Pakai Ambil foto atau ketik manual.',1);});return;}}setTimeout(tick,150);};
+      tick();
+    }else await fb();
+    tm=setTimeout(()=>say('Belum terbaca. Dekatkan 15-25 cm, pastikan terang dan tidak goyang, atau pakai tombol Ambil foto barcode.'),8000);
+  }catch(e){end();toast(e&&e.name==='NotAllowedError'?'Izin kamera ditolak. Aktifkan lewat pengaturan situs di Chrome.':'Kamera tidak bisa dibuka. Pakai Ambil foto atau ketik manual.',1);}
 }
 const scanKode=id=>scan(c=>{const e=$('#'+id);if(e)e.value=c;toast('Kode terbaca: '+c);});
 function scanQ(){scan(c=>{S.q=c;render();toast('Mencari: '+c);});}
