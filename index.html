@@ -95,7 +95,7 @@ const ACT={
 const BTN={'Menunggu SPV':{spv:['setuju','tolak']},'Menunggu Admin Kantor':{admin_kantor:['input']},'Menunggu Admin Konveksi':{admin_konveksi:['proses','tidaksesuai']},'Dalam Proses Jahit':{admin_konveksi:['kirim','sebagian','perbaikan']},'Perbaikan':{admin_konveksi:['kirim','sebagian','perbaikan'],spv:['kirimspv','sebagianspv','perbaikanspv']},'Periksa SPV':{spv:['kirimspv','sebagianspv','perbaikanspv']}};
 const ICON={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',bell:'<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>',user:'<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>',plus:'<path d="M12 5v14M5 12h14"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 01-2 2H4a2 2 0 01-2-2v-6z"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
-let S={t:localStorage.ht||'',user:null,items:[],dash:null,users:null,tab:'home',f:'aktif',q:'',uq:'',loaded:false,busy:false,loading:false,nb:null,seen:''};
+let S={t:localStorage.ht||'',user:null,items:[],dash:null,users:null,tab:'home',f:'aktif',q:'',uq:'',loaded:false,busy:false,loading:false,nb:null,seen:'',rp:{d:'',s:'',p:'semua'}};
 try{if(S.t)S.user=JSON.parse(localStorage.hu||'null')}catch(e){}
 
 const live=i=>!DONE.includes(i.Status);
@@ -122,7 +122,7 @@ async function api(a,d){
 async function load(silent){
   if(S.loading||!S.user)return;S.loading=true;if(!silent)busy(1);
   try{
-    const j=await api('sync');
+    const j=await api('sync',{dari:S.rp.d,sampai:S.rp.s});
     S.items=j.items;S.dash=j.dash||null;S.user=j.user;S.loaded=true;localStorage.hu=JSON.stringify(j.user);
     if(!localStorage.hs||(S.tab==='notif'&&isP()))localStorage.hs=mx();
     const n=badge();if(S.nb!==null&&n>S.nb)toast(isP()?'Ada pembaruan permintaanmu':'Ada tugas baru untukmu');S.nb=n;
@@ -205,6 +205,20 @@ function qlist(){if(!S.users)return '<div class="sk"></div><div class="sk"></div
   return S.users.filter(u=>u.role==='penjahit'&&(!q||(u.un+' '+u.nama).toLowerCase().includes(q))).map(u=>`<div class="card"><div class="top"><div><b>${esc(u.nama)}</b><div class="sub">@${esc(u.un)} · ${u.ak} aktif dari kuota ${u.kuota}</div></div><button class="btn b-ok" style="width:auto;flex:none;padding:10px 16px;min-height:44px" onclick="kuotaSheet('${u.un}')">Atur kuota</button></div></div>`).join('')||empty('Penjahit tidak ditemukan');}
 function kuotaSheet(un){const u=S.users.find(x=>x.un===un);sheet('Atur kuota','@'+u.un+' · sekarang '+u.ak+' aktif',[['k','Maksimal permintaan aktif','number',u.kuota]],'Simpan kuota','ok',async d=>{await api('kuota',{un,k:d.k});await loadUsers();},'Kuota disimpan');}
 
+/* ---------- Rentang laporan ---------- */
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fdt=s=>s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4);
+function preset(p){const n=new Date(),r=S.rp;r.p=p;
+  if(p==='semua'){r.d='';r.s='';}
+  else if(p==='hari'){r.d=r.s=ymd(n);}
+  else if(p==='minggu'){const a=new Date(n);a.setDate(n.getDate()-6);r.d=ymd(a);r.s=ymd(n);}
+  else if(p==='bulan'){r.d=ymd(new Date(n.getFullYear(),n.getMonth(),1));r.s=ymd(n);}
+  else if(p==='lalu'){r.d=ymd(new Date(n.getFullYear(),n.getMonth()-1,1));r.s=ymd(new Date(n.getFullYear(),n.getMonth(),0));}
+  load();}
+function setRange(k,v){S.rp[k]=v;S.rp.p='kustom';if(S.rp.d&&S.rp.s&&S.rp.d>S.rp.s)return toast('Tanggal awal tidak boleh setelah tanggal akhir.',1);load();}
+const rbar=()=>{const r=S.rp,P=[['semua','Semua'],['hari','Hari ini'],['minggu','7 hari'],['bulan','Bulan ini'],['lalu','Bulan lalu']];
+  return `<div class="card"><b>Rentang laporan</b><div class="chips" style="margin:10px -14px 8px;padding:2px 14px">${P.map(x=>`<button class="chip ${r.p===x[0]?'on':''}" onclick="preset('${x[0]}')">${x[1]}</button>`).join('')}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Dari<input type="date" value="${r.d}" onchange="setRange('d',this.value)"></label><label>Sampai<input type="date" value="${r.s}" onchange="setRange('s',this.value)"></label></div><div class="sub">${r.d||r.s?'Permintaan yang diajukan'+(r.d?' dari '+fdt(r.d):'')+(r.s?' sampai '+fdt(r.s):'')+': ':'Semua permintaan: '}<b>${S.dash.total}</b></div></div>`;};
+
 /* ---------- Tampilan ---------- */
 function render(){
   const app=$('#app');
@@ -230,7 +244,7 @@ function homeV(){
   const tl=[['Aktif',d.aktif],['Perlu SPV',b('Menunggu SPV')+b('Periksa SPV')],['Proses jahit',b('Dalam Proses Jahit')+b('Perbaikan')],['Selesai',b('Selesai')],['Ditolak',b('Ditolak')],['Lewat 24 jam',d.lama]];
   const v=k=>(d.vf||{})[k]||0,st=[['Menunggu SPV',b('Menunggu SPV')],['Menunggu Admin Kantor',b('Menunggu Admin Kantor')],['Menunggu Admin Konveksi',b('Menunggu Admin Konveksi')],['Dalam Proses Jahit',b('Dalam Proses Jahit')],['Periksa SPV',b('Periksa SPV')],['Menunggu diperiksa kantor',v('Menunggu Verifikasi Kantor')],['Perlu perbaikan',b('Perbaikan')]],m=Math.max(1,...st.map(x=>x[1]));
   return pushBar()+`<div class="hero"><p>Perlu tindakanmu</p><b>${todo}</b><p style="margin-top:6px;font-size:13px">${todo?'Buka tab Notifikasi untuk memprosesnya.':'Semua beres. Tidak ada tugas menunggu.'}</p></div>
-  <div class="tiles">${tl.map(t=>`<div class="tile"><b>${t[1]}</b><span>${t[0]}</span></div>`).join('')}</div>
+  ${rbar()}<div class="tiles">${tl.map(t=>`<div class="tile"><b>${t[1]}</b><span>${t[0]}</span></div>`).join('')}</div>
   <div class="card"><b>Posisi permintaan</b>${st.map(([k,c])=>`<div style="margin-top:10px;font-size:13px;display:flex;justify-content:space-between"><span>${k}</span><b>${c}</b></div><div class="bar"><i style="width:${c/m*100}%"></i></div>`).join('')}</div>
   <div class="card"><b>Total pcs</b><div class="row"><span class="mut">Dikirim ke penjahit</span><b>${d.pcsKirim}</b></div><div class="row"><span class="mut">Sudah diteruskan ke kantor</span><b>${d.pcsTerkirim||0}</b></div><div class="row"><span class="mut">Lolos periksa kantor</span><b>${d.pcsSelesai}</b></div></div>
   <h2>Per penjahit</h2><div class="card">${d.tj.map(t=>`<div class="row"><span>${esc(t.n)}</span><span class="mut">${t.aktif} aktif · ${t.total} total · ${t.pcs} pcs</span></div>`).join('')||'<span class="mut">Belum ada data</span>'}</div>
