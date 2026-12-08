@@ -123,7 +123,7 @@ async function load(silent){
   if(S.loading||!S.user)return;S.loading=true;if(!silent)busy(1);
   try{
     const j=await api('sync',{dari:S.rp.d,sampai:S.rp.s});
-    S.items=j.items;S.dash=j.dash||null;S.user=j.user;S.loaded=true;localStorage.hu=JSON.stringify(j.user);
+    S.items=j.items.filter(i=>i.No&&i.Status);S.dash=j.dash||null;S.user=j.user;S.loaded=true;localStorage.hu=JSON.stringify(j.user);
     if(!localStorage.hs||(S.tab==='notif'&&isP()))localStorage.hs=mx();
     const n=badge();if(S.nb!==null&&n>S.nb)toast(isP()?'Ada pembaruan permintaanmu':'Ada tugas baru untukmu');S.nb=n;
     const a=document.activeElement;if(!(silent&&a&&a.tagName==='INPUT'))render();
